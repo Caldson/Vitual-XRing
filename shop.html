@@ -1028,6 +1028,10 @@
             return account.xos && typeof account.xos === "object" ? [account.xos] : [];
         }
 
+        function isXosItem(item) {
+            return Boolean(item && (item.xosFormFactor || String(item.type || "").startsWith("xos")));
+        }
+
         function isXosUpgrade(item) {
             const target = Number(item && item.xosGeneration) || 1;
             if (!item || item.xosFormFactor || item.xosUpgradePrice === undefined) {
@@ -1352,7 +1356,7 @@
                         upgrade.textContent = `已拥有 ${item.name.replace(/ 26H3 V2\.1$/, " 26H2").replace(/ 26H2$/, " 26H1")}？可直接升级，仅需 25 VTX。`;
                     }
                     card.appendChild(upgrade);
-                } else if (item.virtual && !item.bundle && item.type !== "xosapp" && ownedXosDevices().length) {
+                } else if (isXosItem(item) && item.virtual && !item.bundle && item.type !== "xosapp" && ownedXosDevices().length) {
                     const count = document.createElement("p");
                     count.className = "xos-upgrade";
                     count.textContent = `已拥有 ${ownedXosDevices().length} 台 XOS 设备；再次购买会新增一台，不影响已有设备。`;
@@ -1609,10 +1613,15 @@
                 document.getElementById("receipt-text").textContent = result.receipt;
                 const xosLink = document.getElementById("receipt-xos");
                 if (xosLink) {
-                    xosLink.hidden = !item.virtual;
-                    xosLink.textContent = item.type === "xosapp"
-                        ? "打开 XOS 使用「共享文件」→"
-                        : item.xosFormFactor === "phone" ? "打开 XOS 云手机 →" : "打开 XOS 云电脑 →";
+                    const xos = isXosItem(item);
+                    xosLink.hidden = !xos;
+                    if (xos) {
+                        xosLink.textContent = item.type === "xosapp"
+                            ? "打开 XOS 使用「共享文件」→"
+                            : item.xosFormFactor === "phone" ? "打开 XOS 云手机 →" : "打开 XOS 云电脑 →";
+                    } else {
+                        xosLink.textContent = "";
+                    }
                 }
                 receiptCard.hidden = false;
                 receiptCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
