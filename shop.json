@@ -186,6 +186,19 @@
       "stock": 0,
       "virtual": true,
       "image": "images/arica-kingdom.png"
+    },
+    {
+      "id": "arica-kingdom-dlc-resort-island",
+      "name": "APRICTRA 度假岛",
+      "price": "750.00",
+      "originalPrice": "1000.00",
+      "description": "5 km² 度假岛：沙滩、50 家酒店、泳池与海景。手机 APP 购票 $30，酒店 $75/天，码头登岛。",
+      "type": "dlc",
+      "gameId": "arica-kingdom",
+      "manufacturer": "XRing Studios",
+      "stock": 9999,
+      "virtual": true,
+      "image": "images/arica-kingdom-dlc-resort-island.png"
     }
   ],
   "文具本 - 采用冷胶工艺": [
