@@ -25,3 +25,8 @@ microsoft-windows-version/app-err.txt
 
 __pycache__/
 *.pyc
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
