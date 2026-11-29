@@ -2901,14 +2901,26 @@ async function handlePurchase(request, env, cors) {
         }
 
         if (product.bundle) {
-            const devices = xosDevicesOf(account);
-            for (const bundled of bundleProducts) {
-                devices.push(xosLicenseFromProduct(bundled, time));
-            }
-            if (devices.length) {
-                account.xosDevices = devices;
-                account.xos = devices[devices.length - 1];
-                account.xosDeviceId = account.xos.id;
+            const isXosBundle = bundleProducts.every((item) => item
+                && (item.xosFormFactor || item.xosEdition || String(item.type || "").startsWith("xos")));
+            if (isXosBundle) {
+                const devices = xosDevicesOf(account);
+                for (const bundled of bundleProducts) {
+                    devices.push(xosLicenseFromProduct(bundled, time));
+                }
+                if (devices.length) {
+                    account.xosDevices = devices;
+                    account.xos = devices[devices.length - 1];
+                    account.xosDeviceId = account.xos.id;
+                }
+            } else {
+                const library = Array.isArray(account.library) ? account.library : [];
+                for (const bundled of bundleProducts) {
+                    if (!library.some((entry) => entry && entry.id === bundled.id)) {
+                        library.push({ id: bundled.id, name: bundled.name, at: time, price: bundled.price });
+                    }
+                }
+                account.library = library;
             }
         } else if (product.type === "xosapp") {
             // 15.0.0：共享文件等 XOS 软件的免费获取 / 更新授权

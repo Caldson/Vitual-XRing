@@ -3444,7 +3444,8 @@
                 const raw = Array.isArray(account.xosDevices) && account.xosDevices.length
                     ? account.xosDevices
                     : (account.xos ? [account.xos] : []);
-                return raw.filter((item) => item && typeof item === "object").map((item, index) => ({
+                return raw.filter((item) => item && typeof item === "object"
+                    && !String(item.productId || "").startsWith("arica-kingdom")).map((item, index) => ({
                     ...item,
                     id: String(item.id || `xd_${item.edition || "home"}_${item.generation || 1}_${index}`),
                     generation: generationOf(item.generation),

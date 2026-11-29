@@ -1022,10 +1022,12 @@
         function ownedXosDevices() {
             const account = accountsData && accountName ? accountsData[accountName] : null;
             if (!account) return [];
+            const clean = (item) => item && typeof item === "object"
+                && !String(item.productId || "").startsWith("arica-kingdom");
             if (Array.isArray(account.xosDevices)) {
-                return account.xosDevices.filter((item) => item && typeof item === "object");
+                return account.xosDevices.filter(clean);
             }
-            return account.xos && typeof account.xos === "object" ? [account.xos] : [];
+            return account.xos && clean(account.xos) ? [account.xos] : [];
         }
 
         function isXosItem(item) {
