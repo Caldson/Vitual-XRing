@@ -12,7 +12,7 @@
       "virtual": true,
       "type": "game",
       "platform": "Windows",
-      "gameVersion": "8.0.0v",
+      "gameVersion": "8.1.1v",
       "download": "downloads/games/AricaKingdom.exe",
       "image": "images/arica-kingdom.png"
     },
