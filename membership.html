@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XRing 会员 | Vitual XRing</title>
+<link rel="icon" href="XRingLogo.png?v=15.1.0">
+<link rel="stylesheet" href="vtx-theme.css?v=15.1.0">
+<script src="vtx-theme.js?v=15.1.0"></script>
+<style>
+body{background:radial-gradient(circle at 80% 0,#2b2450,transparent 38%),var(--vtx-bg);color:var(--vtx-text);font-family:Inter,"Microsoft YaHei",sans-serif}
+.shell{width:min(100% - 32px,1080px);margin:0 auto;padding:34px 0 60px}
+h1{font-size:34px;letter-spacing:-.04em;margin:0 0 6px}.sub{color:var(--vtx-muted);margin:0 0 24px}
+.current{padding:16px 18px;border:1px solid var(--vtx-border);border-radius:16px;background:var(--vtx-surface);margin-bottom:22px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tier{padding:20px;border:1px solid var(--vtx-border);border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:var(--vtx-shadow)}
+.tier h2{margin:0 0 2px;font-size:22px}.price{font-size:28px;font-weight:950;margin:12px 0}.price small{font-size:11px;color:var(--vtx-muted);font-weight:500}
+ul{padding-left:18px;color:var(--vtx-muted);font-size:12px;line-height:1.9;min-height:108px}.tier button{width:100%;padding:10px;border:0;border-radius:10px;background:var(--vtx-accent);color:#fff;font-weight:800;cursor:pointer}.tier.pro{border-color:#e8b45a}.tier.pro .price{color:#e8b45a}
+.status{min-height:20px;margin-top:12px;color:#6ddbb0;font-size:12px}.error{color:#ff8d8d}@media(max-width:800px){.tiers{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="shell">
+<h1>XRing 会员</h1><p class="sub">按月订阅，立即获得网盘扩容、XOS 商店折扣和 AI 生图优惠。</p>
+<section class="current"><b>当前会员：</b><span id="current">未登录或未开通</span><div class="status" id="status"></div></section>
+<section class="tiers">
+<article class="tier"><h2>XSuper</h2><div class="price">20.00 <small>VTX / 月</small></div><ul><li>网盘免费 20GB</li><li>XOS 商店 5 折</li><li>AI 生图 5 折</li></ul><button data-tier="xsuper">开通 XSuper</button></article>
+<article class="tier"><h2>XPlus</h2><div class="price">50.00 <small>VTX / 月</small></div><ul><li>网盘免费 100GB</li><li>XOS 商店 2 折</li><li>AI 生图 2 折</li></ul><button data-tier="xplus">开通 XPlus</button></article>
+<article class="tier pro"><h2>XPro</h2><div class="price">100.00 <small>VTX / 月</small></div><ul><li>网盘免费 500GB</li><li>XOS 商店 1 折</li><li>AI 生图免费</li></ul><button data-tier="xpro">开通 XPro</button></article>
+</section>
+</main>
+<script src="vtx-api.js?v=15.1.0"></script>
+<script>
+const $=id=>document.getElementById(id);
+function status(text,error){$("status").textContent=text||"";$("status").className="status"+(error?" error":"")}
+async function load(){try{if(!window.VTXApi.hasSession()){status("请先登录 VTX 账户");return}const data=await window.VTXApi.request("/me/membership");const m=data.membership||{};if(m.active)$("current").textContent=`${m.name}，到期 ${new Date(m.expiresAt).toLocaleString("zh-CN")}`;else $("current").textContent="未开通";}catch(e){status(e.message,true)}}
+document.querySelectorAll("[data-tier]").forEach(button=>button.addEventListener("click",async()=>{const tier=button.dataset.tier;const password=prompt(`开通 ${tier} 需要账户密码：`);if(!password)return;button.disabled=true;try{const data=await window.VTXApi.request("/me/membership",{method:"POST",body:{tier,password}});status(`已开通 ${data.membership.name}`);await load()}catch(e){status(e.message,true)}finally{button.disabled=false}}));load();
+</script></body></html>

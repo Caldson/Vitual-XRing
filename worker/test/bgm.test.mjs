@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import worker from "../index.js";
 
-/* 15.0.0：BGM 听歌赚钱 */
+/* 15.1.0：BGM 听歌赚钱 */
 
 class MockKV {
     constructor() {

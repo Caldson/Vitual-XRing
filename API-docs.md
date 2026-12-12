@@ -6114,3 +6114,15 @@ window.open("second.html");
 - 版本检查：`vshop_app_latest.txt`
 - 首页新增 VShop 入口。
 - 全站 `15.0.0`。
+---
+
+## 117. 15.1.0 XRing 会员
+
+- XSuper：20.00 VTX/月，网盘至少 20GB，XOS 商店 5 折，AI 生图 5 折。
+- XPlus：50.00 VTX/月，网盘至少 100GB，XOS 商店 2 折，AI 生图 2 折。
+- XPro：100.00 VTX/月，网盘至少 500GB，XOS 商店 1 折，AI 生图免费。
+- 会员按 30 天计算，重复购买同档位会顺延。
+- 会员网盘容量取「当前套餐」与「会员档位」的较大值，已有更高套餐不受影响。
+- 新增 `/api/me/membership` GET/POST。
+- 礼品码新增 `membership` 与 `xos` 类型，后台可按类型筛选。
+- 页面：`membership.html`，首页与账户页已加入口。

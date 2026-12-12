@@ -496,8 +496,8 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="vtx-theme.css?v=15.0.0">
-    <script src="vtx-theme.js?v=15.0.0"></script>
+    <link rel="stylesheet" href="vtx-theme.css?v=15.1.0">
+    <script src="vtx-theme.js?v=15.1.0"></script>
 </head>
 <body>
     <header class="topbar">
@@ -507,7 +507,7 @@
         </a>
         <div class="topbar-actions">
             <span class="admin-chip">站主专用</span>
-            <span class="version">v15.0.0</span>
+            <span class="version">v15.1.0</span>
             <a href="manager.html">返回账户</a>
             <a href="chatroom.html">聊天室</a>
         </div>
@@ -640,7 +640,7 @@
         <section class="panel" style="margin-top:18px;" id="gift-panel">
             <div class="panel-title">
                 <span>礼品兑换码</span>
-                <button id="gift-refresh" class="ghost" type="button">刷新</button>
+                <button id="gift-refresh" class="ghost" type="button">刷新</button><select id="gift-filter" style="margin-left:8px;"><option value="">全部类型</option><option value="vtx">VTX</option><option value="membership">XRing 会员</option><option value="xos">XOS 电脑</option><option value="item">实物 / 其它</option></select>
             </div>
             <p class="copy">站主可以创建 VTX 或实物礼品兑换码；兑换码格式：ABCDE-12345-ABCDE-67890。兑换码只展示给站主，用户输入后即可领取。</p>
 
@@ -720,10 +720,10 @@
             <p id="audit-empty" class="empty">暂无记录。</p>
         </section>
 
-        <footer>Vitual XRing 15.0.0 · 账户数据存储于 Workers KV</footer>
+        <footer>Vitual XRing 15.1.0 · 账户数据存储于 Workers KV</footer>
     </main>
 
-    <script src="vtx-api.js?v=15.0.0-trade"></script>
+    <script src="vtx-api.js?v=15.1.0-trade"></script>
 
     <script>
         const ADMIN_ACCOUNT = "Kitawaga";
@@ -990,10 +990,12 @@
 
         function renderGifts() {
             giftList.textContent = "";
-            giftEmpty.hidden = giftCodes.length > 0;
+            const filter = document.getElementById("gift-filter")?.value || "";
+            const visible = filter ? giftCodes.filter((record) => record.gift?.type === filter) : giftCodes;
+            giftEmpty.hidden = visible.length > 0;
             const labels = { active: "未使用", used: "已使用", disabled: "已停用", expired: "已过期" };
 
-            for (const record of giftCodes) {
+            for (const record of visible) {
                 const item = document.createElement("article");
                 item.className = "gift-item";
 
@@ -1014,11 +1016,11 @@
                 const kind = document.createElement("span");
                 kind.textContent = record.gift.type === "vtx"
                     ? `VTX ${record.gift.amount}`
-                    : "实物 / 其它";
-
-                main.append(code, status, title, kind);
-                item.appendChild(main);
-
+                    : record.gift.type === "membership"
+                        ? `会员 ${record.gift.membershipTier || ""} / ${record.gift.membershipDays || 30} 天`
+                        : record.gift.type === "xos"
+                            ? `XOS ${record.gift.xosProduct?.name || ""}`
+                            : "实物 / 其它";
                 const meta = document.createElement("p");
                 meta.className = "gift-meta";
                 const parts = [];
@@ -1246,6 +1248,7 @@
         }
 
         giftType.addEventListener("change", syncGiftType);
+        document.getElementById("gift-filter")?.addEventListener("change", renderGifts);
 
         giftForm.addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -1269,6 +1272,17 @@
             const payload = { name, type, count, description };
             if (type === "vtx") {
                 payload.amount = amount;
+            } else if (type === "membership") {
+                const tier = (window.prompt("会员档位：xsuper / xplus / xpro", "xsuper") || "").trim().toLowerCase();
+                if (!["xsuper", "xplus", "xpro"].includes(tier)) { showGiftMessage("会员档位不正确。", "error"); return; }
+                payload.membershipTier = tier;
+                payload.membershipDays = 30;
+            } else if (type === "xos") {
+                const productId = (window.prompt("XOS 商品 ID", "") || "").trim();
+                if (!productId) { showGiftMessage("请填写 XOS 商品 ID。", "error"); return; }
+                payload.xosProductId = productId;
+                payload.xosProductName = name;
+                payload.xosGeneration = 7;
             }
             if (manualCode) {
                 payload.code = manualCode;
@@ -1540,6 +1554,6 @@
         loadShopApplications();
         loadMerchantProducts();
     </script>
-    <script src="vtx-pwa.js?v=15.0.0" defer></script>
+    <script src="vtx-pwa.js?v=15.1.0" defer></script>
 </body>
 </html>

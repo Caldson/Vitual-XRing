@@ -310,8 +310,8 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="vtx-theme.css?v=15.0.0">
-    <script src="vtx-theme.js?v=15.0.0"></script>
+    <link rel="stylesheet" href="vtx-theme.css?v=15.1.0">
+    <script src="vtx-theme.js?v=15.1.0"></script>
 </head>
 <body>
     <header class="topbar">
@@ -321,7 +321,7 @@
         </a>
         <div class="topbar-actions">
             <span class="balance-chip">余额 <b id="balance">—</b> VTX</span>
-            <span class="version">v15.0.0</span>
+            <span class="version">v15.1.0</span>
             <a class="topbar-link" href="shop.html">商店</a>
             <a class="topbar-link" href="chat.html">AI 聊天</a>
             <a class="topbar-link" href="manager.html">返回账户</a>
@@ -368,7 +368,7 @@
         </div>
     </main>
 
-    <script src="vtx-api.js?v=15.0.0"></script>
+    <script src="vtx-api.js?v=15.1.0"></script>
 
     <script>
         const MODELS = [
@@ -422,6 +422,16 @@
 
         function chars(text) {
             return Array.from(text).length;
+        }
+
+        function memberAiFactor() {
+            const membership = account && account.membership;
+            if (!membership || !membership.active) return 1;
+            return Math.max(0, 1 - Number(membership.aiDiscount || 0));
+        }
+        function memberTotal(inputCentsValue, imageCentsValue) {
+            const total = inputCentsValue + imageCentsValue;
+            return Math.round(total * memberAiFactor());
         }
 
         function toCents(value) {
@@ -661,7 +671,7 @@
             }
 
             const inputCost = inputCents(prompt, model);
-            const totalCents = inputCost + model.imageCents;
+            const totalCents = memberTotal(inputCost, model.imageCents);
             const balanceCents = toCents(account.money);
 
             if (balanceCents < totalCents) {
@@ -679,8 +689,10 @@
             let charged = false;
 
             try {
-                await charge(totalCents, model, prompt);
-                charged = true;
+                if (totalCents > 0) {
+                    await charge(totalCents, model, prompt);
+                    charged = true;
+                }
 
                 const { blob, requestModel } = await requestImage(model, prompt, seed);
                 const record = {
@@ -781,6 +793,6 @@
 
         init();
     </script>
-    <script src="vtx-pwa.js?v=15.0.0" defer></script>
+    <script src="vtx-pwa.js?v=15.1.0" defer></script>
 </body>
 </html>

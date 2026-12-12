@@ -85,11 +85,11 @@
  * 5.5.0：
  *   - XOS 顶栏和开始菜单增加「返回主页」入口。
  *
- * 15.0.0：
+ * 15.1.0：
  *   - 新增 GameVersion / GameULTRA / GameMAX 三台高性能 XOS；
  *   - GameMAX 1500–30000fps 极端刷新率提示。
  *
- * 15.0.0：
+ * 15.1.0：
  *   - 修复旧缓存页面把 GameMAX 识别成 Home；未知版本按 rank 回退 CE；
  *   - XOS 页面增加版本守卫与 no-cache meta。
  *
@@ -124,9 +124,10 @@ import { routeVpan, VPAN_VERSION } from "./vpan.js";
 import { routeVdex, VDEX_VERSION } from "./vdex.js";
 import { serveVtoyPage, serveVdexPage } from "./site-hosting.js";
 import { routeBank } from "./bank.js";
+import { MEMBERSHIP_TIERS, grantMembership, membershipTier, membershipView } from "./membership.js";
 import { routeVtoy, VTOY_VERSION } from "./vtoy.js";
 
-const VERSION = "15.0.0";
+const VERSION = "15.1.0";
 const DEFAULT_REPO = "Caldson/Vitual-XRing";
 const DEFAULT_BRANCH = "main";
 const DEFAULT_PATH = "account.json";
@@ -150,7 +151,7 @@ const GIFT_REDEEM_WINDOW_MS = 60 * 1000;
 const GIFT_REDEEM_MAX_ATTEMPTS = 10;
 const MEMORY_TTL_MS = 5 * 1000;
 const LOGIN_HISTORY_LIMIT = 20;
-const CHAT_VERSION = "15.0.0";
+const CHAT_VERSION = "15.1.0";
 const CHAT_MESSAGE_LIMIT = 300;
 /* 1.7.3：取消 500 字限制。只保留 KV 单值的安全阈值：单条 256 KB、单个会话 6M 字符。 */
 const CHAT_TEXT_MAX_BYTES = 256 * 1024;
@@ -240,7 +241,7 @@ const MAX_TRADE_NAME_LENGTH = 20;
 const DEFAULT_SITE_ORIGIN = "https://xsmmc.caldson.us.ci";
 const SHOP_CACHE_TTL_MS = 30 * 1000;
 const SHOP_MAX_QUANTITY = 999;
-/* 15.0.0：同捆包与商铺申请 */
+/* 15.1.0：同捆包与商铺申请 */
 const SHOP_APPLICATIONS_KEY = "shop:applications";
 const SHOPS_KEY = "shops";
 const SHOP_APPLICATION_MAX = 500;
@@ -531,7 +532,8 @@ function publicAccount(account) {
         username: source.username || "",
         money: source.money || "0.00",
         trades: Array.isArray(source.trades) ? source.trades : [],
-        data: source.data && typeof source.data === "object" && !Array.isArray(source.data) ? source.data : {}
+        data: source.data && typeof source.data === "object" && !Array.isArray(source.data) ? source.data : {},
+        membership: membershipView(source)
     };
 }
 
@@ -597,7 +599,7 @@ function loginHistoryOf(account) {
     return history.slice(-LOGIN_HISTORY_LIMIT);
 }
 
-// 15.0.0：XOS PC 第 5 代（V4 26H4）；云手机沿用 Home 26H3 V2.1 的第 3 代能力
+// 15.1.0：XOS PC 第 5 代（V4 26H4）；云手机沿用 Home 26H3 V2.1 的第 3 代能力
 function xosGenerationOf(value) {
     const generation = Number(value) || 1;
     if (generation >= 7) return 7;
@@ -1187,10 +1189,10 @@ function fromCents(cents) {
     return (cents / 100).toFixed(2);
 }
 
-/* 15.0.0：余额可能超过 Number.MAX_SAFE_INTEGER（例如 1,000,000,009,043,627,695.00），
+/* 15.1.0：余额可能超过 Number.MAX_SAFE_INTEGER（例如 1,000,000,009,043,627,695.00），
    toCents 用 Number 会把 +5.00 直接吃掉。这里用 BigInt 精确地按「分」做加减，
    只把最终结果写回两位小数字符串；普通余额的行为完全不变。 */
-/* 15.0.0：历史账户里可能把余额存成了 Number 的科学计数法（例如 1e+40）。
+/* 15.1.0：历史账户里可能把余额存成了 Number 的科学计数法（例如 1e+40）。
    先把 1e+40 / 1.5e-2 展开成普通十进制，再用 BigInt 按「分」计算，避免写成 0。 */
 function moneyPlainText(value) {
     let text = String(value == null ? "" : value).trim().replace(/,/g, "");
@@ -2418,7 +2420,7 @@ async function handleUpdatePassword(request, env, cors) {
     return jsonResponse({ ok: true, login }, 200, cors);
 }
 
-/* 15.0.0：BGM 听歌赚钱。服务端只按真实时间发奖，客户端每 20 秒调用一次。 */
+/* 15.1.0：BGM 听歌赚钱。服务端只按真实时间发奖，客户端每 20 秒调用一次。 */
 const BGM_REWARD_CENTS = 1;
 const BGM_REWARD_INTERVAL_MS = 20000;
 const BGM_MIN_ELAPSED_MS = 18500;
@@ -2656,6 +2658,11 @@ async function handleWithdraw(request, env, cors) {
 
         await checkPassword(account, password);
 
+        const memberTier = membershipTier(account);
+        if (memberTier && (product.xosEdition || product.xosFormFactor) && product.xosFormFactor !== "phone") {
+            amountCents = Math.max(0, Math.round(amountCents * memberTier.xosDiscount));
+            amount = fromCents(amountCents);
+        }
         const balance = toCents(account.money) ?? 0;
         if (balance < amountCents) {
             throw new HttpError(400, "insufficient_funds", `余额不足，当前余额 ${fromCents(balance)} VTX`);
@@ -2843,6 +2850,11 @@ async function handlePurchase(request, env, cors) {
             }
         }
 
+        const memberTier = membershipTier(account);
+        if (memberTier && (product.xosEdition || product.xosFormFactor) && product.xosFormFactor !== "phone") {
+            amountCents = Math.max(0, Math.round(amountCents * memberTier.xosDiscount));
+            amount = fromCents(amountCents);
+        }
         const balance = toCents(account.money) ?? 0;
         if (balance < amountCents) {
             throw new HttpError(400, "insufficient_funds", `余额不足，当前余额 ${fromCents(balance)} VTX`);
@@ -2923,7 +2935,7 @@ async function handlePurchase(request, env, cors) {
                 account.library = library;
             }
         } else if (product.type === "xosapp") {
-            // 15.0.0：共享文件等 XOS 软件的免费获取 / 更新授权
+            // 15.1.0：共享文件等 XOS 软件的免费获取 / 更新授权
             const apps = Array.isArray(account.xosApps) ? account.xosApps : [];
             if (apps.some((entry) => entry && entry.productId === product.id)) {
                 throw new HttpError(400, "already_owned", "已经获取过这个软件，无需重复获取");
@@ -3206,7 +3218,7 @@ async function handleShopStock(request, env, cors) {
     return jsonResponse({ ok: true, version: VERSION, stock }, 200, cors);
 }
 
-/* ───────── 15.0.0：成为商铺 Beta ───────── */
+/* ───────── 15.1.0：成为商铺 Beta ───────── */
 
 function shopApplicationView(application, includeLogin) {
     const view = {
@@ -3388,7 +3400,7 @@ async function handleAdminShopReview(request, env, cors, id) {
     return jsonResponse({ ok: true, application: shopApplicationView(result.application, true) }, 200, cors);
 }
 
-/* ───────── 15.0.0：商家上架商品 Beta ───────── */
+/* ───────── 15.1.0：商家上架商品 Beta ───────── */
 
 function merchantProductView(product, includePrivate) {
     const view = {
@@ -4026,14 +4038,17 @@ function giftStatus(record, now = Date.now()) {
 
 function giftCodeView(record) {
     const gift = record && record.gift ? record.gift : {};
-    const type = gift.type === "vtx" ? "vtx" : "item";
+    const type = ["vtx", "membership", "xos", "item"].includes(gift.type) ? gift.type : "item";
     return {
         code: record.code,
         gift: {
             name: gift.name || "",
             type,
             amount: type === "vtx" ? fromCents(Number(gift.amountCents) || 0) : "",
-            description: gift.description || ""
+            description: gift.description || "",
+            membershipTier: type === "membership" ? String(gift.membershipTier || "") : "",
+            membershipDays: type === "membership" ? Math.max(1, Number(gift.membershipDays) || 30) : 0,
+            xosProduct: type === "xos" ? (gift.xosProduct || null) : null
         },
         status: giftStatus(record),
         createdAt: Number(record.createdAt) || 0,
@@ -4084,21 +4099,34 @@ async function handleAdminGiftCreate(request, env, cors) {
 
     const body = plainObject(await readJsonBody(request));
     const type = String(body.type || "vtx").trim().toLowerCase();
-    if (type !== "vtx" && type !== "item") {
-        return jsonResponse({ error: "bad_request", message: "礼品类型只能是 vtx 或 item" }, 400, cors);
+    if (!["vtx", "membership", "xos", "item"].includes(type)) {
+        return jsonResponse({ error: "bad_request", message: "礼品类型只能是 vtx / membership / xos / item" }, 400, cors);
     }
     const amountCents = type === "vtx" ? toCents(body.amount) : 0;
     if (type === "vtx" && (amountCents === null || amountCents <= 0 || amountCents > MAX_TRADE_CENTS)) {
         return jsonResponse({ error: "bad_request", message: `VTX 礼品金额需要大于 0，且不超过 ${fromCents(MAX_TRADE_CENTS)}` }, 400, cors);
     }
+    const membershipTierId = type === "membership" ? String(body.membershipTier || "").toLowerCase() : "";
+    if (type === "membership" && !MEMBERSHIP_TIERS[membershipTierId]) {
+        return jsonResponse({ error: "bad_request", message: "会员礼品档位必须是 xsuper / xplus / xpro" }, 400, cors);
+    }
+    const membershipDays = type === "membership" ? Math.max(1, Math.min(3650, Number(body.membershipDays) || 30)) : 0;
+    const xosProduct = type === "xos" ? {
+        id: String(body.xosProductId || body.productId || "").trim().slice(0, 80),
+        name: String(body.xosProductName || body.productName || "XOS 礼品").trim().slice(0, 120),
+        edition: String(body.xosEdition || "").trim().slice(0, 40),
+        generation: Number(body.xosGeneration) || 7
+    } : null;
+    if (type === "xos" && !xosProduct.id) {
+        return jsonResponse({ error: "bad_request", message: "XOS 礼品需要填写商品 ID" }, 400, cors);
+    }
 
     let name = String(body.name ?? "").trim().slice(0, GIFT_NAME_MAX);
     if (!name) {
-        if (type === "vtx") {
-            name = `${fromCents(amountCents)} VTX 礼品`;
-        } else {
-            return jsonResponse({ error: "bad_request", message: "请填写礼品名称" }, 400, cors);
-        }
+        if (type === "vtx") name = `${fromCents(amountCents)} VTX 礼品`;
+        else if (type === "membership") name = `${MEMBERSHIP_TIERS[membershipTierId].name} 会员 ${membershipDays} 天`;
+        else if (type === "xos") name = xosProduct.name;
+        else return jsonResponse({ error: "bad_request", message: "请填写礼品名称" }, 400, cors);
     }
     const description = String(body.description ?? "").trim().slice(0, GIFT_DESCRIPTION_MAX);
     const count = Math.floor(Number(body.count ?? 1));
@@ -4151,7 +4179,10 @@ async function handleAdminGiftCreate(request, env, cors) {
                     name,
                     type,
                     amountCents: type === "vtx" ? amountCents : 0,
-                    description
+                    description,
+                    membershipTier: membershipTierId,
+                    membershipDays: type === "membership" ? membershipDays : 0,
+                    xosProduct: type === "xos" ? xosProduct : null
                 },
                 status: "active",
                 createdAt,
@@ -4241,6 +4272,40 @@ async function handleAdminGiftDelete(request, env, cors, rawCode) {
     return jsonResponse({ ok: true, removed: code }, 200, cors);
 }
 
+async function handleMembership(request, env, cors) {
+    const session = await requireSession(request, env, cors);
+    if (session.error) return session.error;
+    const login = session.payload.sub;
+    if (request.method === "GET") {
+        const accounts = await loadAccounts(env);
+        return jsonResponse({ ok: true, membership: membershipView(accounts[login]) }, 200, cors);
+    }
+    const body = plainObject(await readJsonBody(request));
+    const tierId = String(body.tier || "").toLowerCase();
+    const tier = MEMBERSHIP_TIERS[tierId];
+    if (!tier) return jsonResponse({ error: "bad_request", message: "会员档位必须是 xsuper / xplus / xpro" }, 400, cors);
+    if (!canWrite(env)) return jsonResponse({ error: "write_unavailable", message: "服务端未配置写入存储" }, 503, cors);
+    let account = null;
+    const accounts = await commitAccounts(env, async (data) => {
+        const current = requireOwnAccount(data, login);
+        await checkPassword(current, String(body.password || ""));
+        const balance = toCents(current.money) ?? 0;
+        if (balance < tier.priceCents) throw new HttpError(400, "insufficient_funds", `余额不足，${tier.name} 需要 ${tier.price} VTX`);
+        current.money = addMoney(current.money, -tier.priceCents);
+        grantMembership(current, tier.id, tier.days);
+        pushTrade(current, {
+            name: "XRing 会员",
+            description: `${tier.name} 会员 30 天`,
+            price: `-${tier.price}`,
+            time: shanghaiTimestamp(),
+            from: current.username || login,
+            to: "XRing"
+        });
+        account = current;
+        return `开通会员：${tier.name}`;
+    });
+    return jsonResponse({ ok: true, membership: membershipView(account), account: selfAccount(accounts[login]) }, 200, cors);
+}
 async function handleGiftRedeem(request, env, cors) {
     const session = await requireSession(request, env, cors);
     if (session.error) {
@@ -4282,7 +4347,7 @@ async function handleGiftRedeem(request, env, cors) {
         }
 
         const info = record.gift && typeof record.gift === "object" ? record.gift : {};
-        const type = info.type === "vtx" ? "vtx" : "item";
+        const type = ["vtx", "membership", "xos", "item"].includes(info.type) ? info.type : "item";
         const amountCents = type === "vtx" ? Number(info.amountCents) || 0 : 0;
         if (type === "vtx" && amountCents <= 0) {
             throw new HttpError(500, "gift_invalid", "礼品金额配置错误，请联系站主");
@@ -4291,6 +4356,27 @@ async function handleGiftRedeem(request, env, cors) {
         if (type === "vtx") {
             const balance = toCents(account.money) ?? 0;
             account.money = addMoney(account.money, amountCents);
+        }
+        if (type === "membership") {
+            const tier = MEMBERSHIP_TIERS[info.membershipTier];
+            if (!tier) throw new HttpError(500, "gift_invalid", "会员礼品档位配置错误");
+            grantMembership(account, tier.id, Number(info.membershipDays) || 30);
+        }
+        if (type === "xos" && info.xosProduct && info.xosProduct.id) {
+            const product = {
+                id: info.xosProduct.id,
+                name: info.xosProduct.name || "XOS 礼品",
+                xosEdition: info.xosProduct.edition || "Home",
+                xosGeneration: Number(info.xosProduct.generation) || 7,
+                xosFormFactor: "desktop",
+                virtual: true,
+                type: "xos"
+            };
+            const devices = xosDevicesOf(account);
+            devices.push(xosLicenseFromProduct(product, shanghaiTimestamp()));
+            account.xosDevices = devices;
+            account.xos = devices[devices.length - 1];
+            account.xosDeviceId = account.xos.id;
         }
         trade = pushTrade(account, {
             name: "礼品兑换",
@@ -9192,7 +9278,7 @@ async function handleChatSocket(request, env, cors) {
      video:comments:<id>    → [{ id, user, userName, text, at, likes: [] }]
    状态：draft（刚建 / 正在分片上传）→ pending（等审核）→ published / rejected。 */
 
-const VIDEO_VERSION = "15.0.0";
+const VIDEO_VERSION = "15.1.0";
 const VIDEO_MAX_BYTES = 5 * 1024 * 1024 * 1024;
 const VIDEO_MAX_DURATION_SECONDS = 100 * 60 * 60;
 const VIDEO_CHUNK_BYTES = 20 * 1024 * 1024;
@@ -12147,7 +12233,11 @@ export default {
                 return await handleRegister(request, env, cors);
             }
 
-            if (url.pathname === "/api/me" && request.method === "GET") {
+            if (url.pathname === "/api/me/membership") {
+            return await handleMembership(request, env, cors);
+        }
+
+        if (url.pathname === "/api/me" && request.method === "GET") {
                 return await handleMe(request, env, cors);
             }
 
