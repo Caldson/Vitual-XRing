@@ -2658,11 +2658,6 @@ async function handleWithdraw(request, env, cors) {
 
         await checkPassword(account, password);
 
-        const memberTier = membershipTier(account);
-        if (memberTier && (product.xosEdition || product.xosFormFactor) && product.xosFormFactor !== "phone") {
-            amountCents = Math.max(0, Math.round(amountCents * memberTier.xosDiscount));
-            amount = fromCents(amountCents);
-        }
         const balance = toCents(account.money) ?? 0;
         if (balance < amountCents) {
             throw new HttpError(400, "insufficient_funds", `余额不足，当前余额 ${fromCents(balance)} VTX`);
