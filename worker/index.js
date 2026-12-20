@@ -1806,9 +1806,20 @@ async function recordLoginLocationSafely(env, login, request, clientGeo) {
     }
 }
 
+async function sha256Hex(text) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text || "")));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function xaiKeyHash(key) {
+    return await sha256Hex(String(key || ""));
+}
+
 async function requireSession(request, env, cors) {
     const header = request.headers.get("Authorization") || "";
-    const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+    const rawToken = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+    const isXaiKey = rawToken.startsWith("xai_");
+    const token = isXaiKey ? rawToken.slice(4) : rawToken;
 
     if (!token) {
         return { error: jsonResponse({ error: "unauthorized", message: "缺少 Authorization: Bearer <token>" }, 401, cors) };
@@ -1817,6 +1828,19 @@ async function requireSession(request, env, cors) {
     const payload = await verifyToken(token, env.SIGNING_SECRET);
     if (!payload) {
         return { error: jsonResponse({ error: "unauthorized", message: "token 无效或已过期" }, 401, cors) };
+    }
+    if (isXaiKey || payload.kind === "xai_key") {
+        const fullKey = rawToken.startsWith("xai_") ? rawToken : `xai_${rawToken}`;
+        const hash = await xaiKeyHash(fullKey);
+        const accounts = await loadAccounts(env);
+        const account = accounts[payload.sub];
+        const found = account && Array.isArray(account.xaiKeys)
+            ? account.xaiKeys.find((item) => item && item.hash === hash && !item.revoked)
+            : null;
+        if (!found) {
+            return { error: jsonResponse({ error: "unauthorized", message: "API Key 无效或已撤销" }, 401, cors) };
+        }
+        payload.apiKeyId = found.id;
     }
 
     return { payload };
@@ -1877,6 +1901,80 @@ async function handleAccount(request, env, cors, login) {
     return jsonResponse({ login, account: publicAccount(account) }, 200, cors);
 }
 
+function xaiKeyView(record) {
+    return {
+        id: record.id || "",
+        name: record.name || "",
+        prefix: record.prefix || "",
+        createdAt: Number(record.createdAt) || 0,
+        lastUsedAt: Number(record.lastUsedAt) || 0,
+        revoked: Boolean(record.revoked)
+    };
+}
+
+async function handleApiKeys(request, env, cors, rawId) {
+    const session = await requireSession(request, env, cors);
+    if (session.error) return session.error;
+    const login = session.payload.sub;
+
+    if (request.method === "GET" && !rawId) {
+        const accounts = await loadAccounts(env);
+        const account = accounts[login] || {};
+        const keys = (Array.isArray(account.xaiKeys) ? account.xaiKeys : []).map(xaiKeyView);
+        return jsonResponse({ ok: true, keys }, 200, cors);
+    }
+
+    if (!canWrite(env)) {
+        return jsonResponse({ error: "write_unavailable", message: "服务端未配置写入存储" }, 503, cors);
+    }
+
+    if (request.method === "POST" && !rawId) {
+        const body = plainObject(await readJsonBody(request));
+        const name = String(body.name || "XAI API Key").trim().slice(0, 40) || "XAI API Key";
+        const days = Math.max(1, Math.min(365, Number(body.days) || 90));
+        let created = null;
+        await commitAccounts(env, async (data) => {
+            const account = data[login];
+            if (!account) throw new HttpError(404, "not_found", "账户不存在");
+            if (body.password) await checkPassword(account, String(body.password));
+            const now = Math.floor(Date.now() / 1000);
+            const jti = randomCode(8);
+            const token = await signToken({ sub: login, kind: "xai_key", iat: now, exp: now + days * 86400, jti }, env.SIGNING_SECRET);
+            const key = `xai_${token}`;
+            const record = {
+                id: `xak_${randomCode(9)}`,
+                name,
+                prefix: key.slice(0, 18),
+                hash: await xaiKeyHash(key),
+                createdAt: Date.now(),
+                lastUsedAt: 0,
+                revoked: false
+            };
+            account.xaiKeys = Array.isArray(account.xaiKeys) ? account.xaiKeys : [];
+            account.xaiKeys = account.xaiKeys.filter((item) => item && !item.revoked).slice(-29);
+            account.xaiKeys.push(record);
+            created = { key, apiKey: xaiKeyView(record) };
+            return `创建 XAI API Key：${name}`;
+        });
+        return jsonResponse({ ok: true, key: created.key, apiKey: created.apiKey }, 201, cors);
+    }
+
+    if (request.method === "DELETE" && rawId) {
+        const id = String(rawId || "").trim();
+        await commitAccounts(env, async (data) => {
+            const account = data[login];
+            if (!account) throw new HttpError(404, "not_found", "账户不存在");
+            const keys = Array.isArray(account.xaiKeys) ? account.xaiKeys : [];
+            const found = keys.find((item) => item && item.id === id);
+            if (!found) throw new HttpError(404, "not_found", "API Key 不存在");
+            found.revoked = true;
+            return `撤销 XAI API Key：${found.name || id}`;
+        });
+        return jsonResponse({ ok: true, revoked: id }, 200, cors);
+    }
+
+    return jsonResponse({ error: "bad_request", message: "不支持的 API Key 操作" }, 400, cors);
+}
 async function handleMe(request, env, cors) {
     const session = await requireSession(request, env, cors);
     if (session.error) {
@@ -12226,6 +12324,11 @@ export default {
 
             if (url.pathname === "/api/register" && request.method === "POST") {
                 return await handleRegister(request, env, cors);
+            }
+
+            const apiKeyMatch = url.pathname.match(/^\/api\/me\/apikeys(?:\/([^/]+))?$/);
+            if (apiKeyMatch) {
+                return await handleApiKeys(request, env, cors, apiKeyMatch[1] || "");
             }
 
             if (url.pathname === "/api/me/membership") {
