@@ -1,5 +1,6 @@
 /* Vitual XRing 15.1.0 — page cache / offline shell */
-const CACHE_NAME = "xring-v15.1.0-receive";
+/* 2026-12 XRing AI 2.0：缓存名追加 -ai2，确保首页 Event1 的新 events.json / EventPhoto1.svg 不会被旧缓存复用。 */
+const CACHE_NAME = "xring-v15.1.0-receive-ai2";
 const CORE = [
     "./",
     "index.html",
@@ -8,6 +9,7 @@ const CORE = [
     "vord.html",
     "vpan.html",
     "events.json",
+    "EventPhoto1.svg",
     "xos.html",
     "manager.html",
     "login.html",

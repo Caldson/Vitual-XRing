@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#060a1c"/>
+      <stop offset=".55" stop-color="#241a7a"/>
+      <stop offset="1" stop-color="#12c2ff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".8" cy=".2" r=".7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx=".5" cy=".42" r=".58">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".98"/>
+      <stop offset=".55" stop-color="#9beaff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#4de0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="bubbleAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fe9ff" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#7f8dff" stop-opacity=".14"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <circle cx="1320" cy="180" r="260" fill="#ffffff" opacity=".10"/>
+  <circle cx="1460" cy="300" r="120" fill="#ffffff" opacity=".12"/>
+
+  <!-- 星点与神经网络 -->
+  <g fill="#ffffff">
+    <circle cx="640" cy="150" r="3" opacity=".38"/>
+    <circle cx="760" cy="250" r="2" opacity=".28"/>
+    <circle cx="880" cy="110" r="2.5" opacity=".34"/>
+    <circle cx="1020" cy="210" r="2" opacity=".3"/>
+    <circle cx="1520" cy="650" r="3" opacity=".26"/>
+    <circle cx="700" cy="410" r="2" opacity=".22"/>
+    <circle cx="600" cy="600" r="2.5" opacity=".22"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="2" opacity=".22" stroke-linecap="round" fill="none">
+    <path d="M1337 458 L1500 500"/>
+    <path d="M1245 204 L1370 120"/>
+    <path d="M958 491 L830 570"/>
+    <path d="M1337 458 L1212 583"/>
+    <path d="M943 314 L958 491"/>
+    <path d="M1245 204 L1337 314"/>
+  </g>
+  <g fill="#ffffff" opacity=".72">
+    <circle cx="1500" cy="500" r="8"/>
+    <circle cx="1370" cy="120" r="7"/>
+    <circle cx="830" cy="570" r="7"/>
+    <circle cx="1212" cy="583" r="7"/>
+    <circle cx="943" cy="314" r="8"/>
+    <circle cx="1337" cy="314" r="8"/>
+  </g>
+
+  <!-- AI 光球 -->
+  <circle cx="1140" cy="386" r="268" fill="none" stroke="#ffffff" stroke-width="2" opacity=".10"/>
+  <circle cx="1140" cy="386" r="210" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 14" opacity=".24"/>
+  <circle cx="1140" cy="386" r="152" fill="none" stroke="#ffffff" stroke-width="2" opacity=".28"/>
+  <circle cx="1140" cy="386" r="100" fill="url(#core)"/>
+  <circle cx="1140" cy="386" r="104" fill="none" stroke="#ffffff" stroke-width="2" opacity=".42"/>
+  <text x="1140" y="424" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="92" font-weight="900" fill="#08142b" opacity=".84" letter-spacing="2">AI</text>
+
+  <!-- 对话气泡 -->
+  <g>
+    <path d="M138 446 L138 484 L182 446 Z" fill="#ffffff" opacity=".12"/>
+    <rect x="96" y="354" width="310" height="94" rx="28" fill="url(#bubble)" stroke="#ffffff" stroke-opacity=".3" stroke-width="2"/>
+    <circle cx="196" cy="401" r="9" fill="#ffffff" opacity=".86"/>
+    <circle cx="251" cy="401" r="9" fill="#ffffff" opacity=".7"/>
+    <circle cx="306" cy="401" r="9" fill="#ffffff" opacity=".54"/>
+  </g>
+  <g>
+    <path d="M206 550 L206 580 L242 550 Z" fill="#7fe9ff" opacity=".22"/>
+    <rect x="152" y="472" width="246" height="80" rx="24" fill="url(#bubbleAccent)" stroke="#ffffff" stroke-opacity=".28" stroke-width="2"/>
+    <circle cx="224" cy="512" r="8" fill="#ffffff" opacity=".82"/>
+    <circle cx="274" cy="512" r="8" fill="#ffffff" opacity=".62"/>
+    <circle cx="324" cy="512" r="8" fill="#ffffff" opacity=".44"/>
+  </g>
+
+  <!-- 底部为首页标题文字留出的深色区域 -->
+  <path d="M0 700 C 360 560, 620 840, 960 690 S 1400 520, 1600 620 L1600 900 L0 900 Z" fill="#000000" opacity=".18"/>
+  <path d="M0 780 C 420 640, 760 860, 1100 740 S 1450 640, 1600 700 L1600 900 L0 900 Z" fill="#000000" opacity=".14"/>
+
+  <text x="96" y="300" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="34" font-weight="700" fill="#ffffff" opacity=".72" letter-spacing="8">VITUAL XRING</text>
+  <text x="1504" y="150" text-anchor="end" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="28" font-weight="800" fill="#ffffff" opacity=".66" letter-spacing="7">XRING AI 2.0</text>
+  <text x="92" y="820" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="170" font-weight="900" fill="#ffffff" opacity=".12" letter-spacing="4">EVENT 01</text>
+</svg>

@@ -1,13 +1,13 @@
 {
   "version": "15.1.0",
-  "updatedAt": "2026-11-11T20:30:00+08:00",
+  "updatedAt": "2026-12-23T21:49:00+08:00",
   "items": [
     {
       "id": "1",
-      "title": "XRing Studios 四周年快乐",
-      "subtitle": "经过了四年，我们一直努力，终于走到了今天。生日快乐，XRing！",
-      "image": "EventPhoto1.png",
-      "href": "index.html"
+      "title": "全新XRing AI上线",
+      "subtitle": "XRing AI 2.0 [Beta] 全新上线，已接入 AI 聊天，限时免费体验。",
+      "image": "EventPhoto1.svg",
+      "href": "chat.html"
     },
     {
       "id": "2",

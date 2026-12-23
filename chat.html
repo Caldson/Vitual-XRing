@@ -740,13 +740,13 @@
     <script>
         const MODELS = [
             {
-                id: "xring-ai1.0:0.8b",
-                label: "XRing AI 1.0 [Beta]",
+                id: "xring-ai2.0:0.8b",
+                label: "XRing AI 2.0 [Beta]",
                 inputPerChar: 0.05,
                 outputPerChar: 0.05,
                 freeUntil: "2027-01-10T23:59:59+08:00",
                 limitedFree: true,
-                systemPrompt: "你是 XRing AI 1.0 [Beta]（模型 ID：xring-ai1.0:0.8b），由 XRing 开发，是 Vitual XRing 的 AI 助手。请用简洁、准确、用户使用的语言回答。"
+                systemPrompt: "你是 XRing AI 2.0 [Beta]（模型 ID：xring-ai2.0:0.8b），由 XRing 开发，是 Vitual XRing 的 AI 助手。请用简洁、准确、用户使用的语言回答。"
             },
             {
                 id: "openai/gpt-6-astra",
@@ -777,7 +777,7 @@
 
         const HISTORY_LIMIT = 20;
         const SYSTEM_PROMPT = "你是 Vitual XRing 的助手，请用简体中文、简洁友好地回答。";
-        const XRING_AI_MODEL_ID = "xring-ai1.0:0.8b";
+        const XRING_AI_MODEL_ID = "xring-ai2.0:0.8b";
         const XRING_AI_ENDPOINT = "https://xai.caldson.us.ci/v1/chat/completions";
         const XRING_AI_MAX_TOKENS = 512;
         const XRING_AI_TIMEOUT_SECONDS = 90;
@@ -816,7 +816,10 @@
         let busy = false;
         let modelMenuOpen = false;
         let introTimer = null;
-        let modelId = localStorage.getItem(modelKey) || MODELS[0].id;
+        /* 旧版本可能在 localStorage 里留下 xring-ai1.0:0.8b 等已下线的模型 ID，
+           这里只接受当前 MODELS 里的模型，其余一律回退到首项（XRing AI 2.0 [Beta]）。 */
+        const storedModelId = localStorage.getItem(modelKey) || "";
+        let modelId = MODELS.some((model) => model.id === storedModelId) ? storedModelId : MODELS[0].id;
 
         function chars(text) {
             return Array.from(text).length;
