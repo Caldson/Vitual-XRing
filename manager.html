@@ -729,7 +729,10 @@
     <script src="vtx-theme.js?v=15.1.0"></script>
     <style>
         .manager-xos { background: radial-gradient(circle at 12% 4%, color-mix(in srgb, var(--vtx-accent) 24%, transparent), transparent 30%), radial-gradient(circle at 88% 2%, color-mix(in srgb, var(--vtx-accent-2) 20%, transparent), transparent 32%), var(--vtx-bg) !important; }
-        .manager-xos .topbar { position: sticky; top: 0; z-index: 50; padding: 12px max(24px, calc((100% - 1120px) / 2)); border-bottom: 1px solid rgb(var(--vtx-glass-border) / .34); background: rgb(var(--vtx-glass-rgb) / calc(var(--vtx-glass-alpha) + .14)) !important; -webkit-backdrop-filter: blur(var(--vtx-glass-blur)) saturate(1.45); backdrop-filter: blur(var(--vtx-glass-blur)) saturate(1.45); }
+        .manager-xos .topbar { position: sticky; top: 0; z-index: 50; justify-content: center; flex-wrap: wrap; gap: 10px 18px; padding: 12px 24px; border-bottom: 1px solid rgb(var(--vtx-glass-border) / .34); background: rgb(var(--vtx-glass-rgb) / calc(var(--vtx-glass-alpha) + .14)) !important; -webkit-backdrop-filter: blur(var(--vtx-glass-blur)) saturate(1.45); backdrop-filter: blur(var(--vtx-glass-blur)) saturate(1.45); }
+        .manager-xos .brand { flex: 0 0 auto; }
+        .manager-xos .topbar-actions { flex-wrap: wrap; justify-content: center; gap: 8px 12px; }
+        .manager-xos .topbar-link, .manager-xos .logout-button, .manager-xos .admin-link, .manager-xos .version { flex: 0 0 auto; white-space: nowrap; }
         .manager-xos .brand-mark { width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(135deg, #637bff, #31d8c6 62%, #8be9ff); box-shadow: 0 8px 24px rgba(54, 95, 255, .35), inset 0 1px 0 rgba(255,255,255,.55); color: #081225; }
         .manager-xos .topbar-link, .manager-xos .logout-button, .manager-xos .admin-link { border-color: rgb(var(--vtx-glass-border) / .45) !important; background: rgb(var(--vtx-glass-rgb) / .34) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
         .manager-xos main { width: min(100% - 40px, 1120px); margin: 30px auto 130px; }

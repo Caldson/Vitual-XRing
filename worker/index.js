@@ -1920,7 +1920,7 @@ async function handleApiKeys(request, env, cors, rawId) {
     if (request.method === "GET" && !rawId) {
         const accounts = await loadAccounts(env);
         const account = accounts[login] || {};
-        const keys = (Array.isArray(account.xaiKeys) ? account.xaiKeys : []).map(xaiKeyView);
+        const keys = (Array.isArray(account.xaiKeys) ? account.xaiKeys : []).filter((item) => item && !item.revoked).map(xaiKeyView);
         return jsonResponse({ ok: true, keys }, 200, cors);
     }
 
@@ -1965,12 +1965,13 @@ async function handleApiKeys(request, env, cors, rawId) {
             const account = data[login];
             if (!account) throw new HttpError(404, "not_found", "账户不存在");
             const keys = Array.isArray(account.xaiKeys) ? account.xaiKeys : [];
-            const found = keys.find((item) => item && item.id === id);
-            if (!found) throw new HttpError(404, "not_found", "API Key 不存在");
-            found.revoked = true;
-            return `撤销 XAI API Key：${found.name || id}`;
+            const index = keys.findIndex((item) => item && item.id === id);
+            if (index < 0) throw new HttpError(404, "not_found", "API Key 不存在");
+            const [found] = keys.splice(index, 1);
+            account.xaiKeys = keys;
+            return `删除 XAI API Key：${(found && found.name) || id}`;
         });
-        return jsonResponse({ ok: true, revoked: id }, 200, cors);
+        return jsonResponse({ ok: true, deleted: id }, 200, cors);
     }
 
     return jsonResponse({ error: "bad_request", message: "不支持的 API Key 操作" }, 400, cors);
