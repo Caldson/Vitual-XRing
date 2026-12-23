@@ -85,6 +85,7 @@
         .platform-card p { margin: 0; color: var(--vtx-muted); font-size: 12px; line-height: 1.6; }
         .platform-arrow { position: absolute; top: 18px; right: 17px; color: var(--vtx-faint); font-size: 16px; }
         .platform-card:hover .platform-arrow { color: var(--vtx-accent); transform: translateX(2px); }
+        .limited-badge { display: inline-flex; align-items: center; padding: 0 6px; border: 1px solid #4a7df0; border-radius: 6px; color: #2f5fe0; background: #eaf1ff; font-size: 10.5px; font-weight: 700; line-height: 1.6; vertical-align: 1px; white-space: nowrap; }
         .platform-card.vtx-glass { background: rgb(var(--vtx-glass-rgb) / var(--vtx-glass-alpha)); }\n        html[data-glass="off"] .platform-card.vtx-glass, html[data-glass="off"] .stat-pill.vtx-glass { background: var(--vtx-surface); }\n        .stat-pill.vtx-glass { background: rgb(var(--vtx-glass-rgb) / var(--vtx-glass-alpha)); }\n        .home-footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 38px; padding-top: 18px; border-top: 1px solid var(--vtx-border); color: var(--vtx-faint); font-size: 11.5px; line-height: 1.7; }
         .home-footer a { color: var(--vtx-muted); text-decoration: none; font-weight: 700; }
         @media (max-width: 980px) { .home-hero { grid-template-columns: 1fr; } .xos-preview { min-height: 320px; } .platform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -188,7 +189,8 @@
             
             <a class="platform-card vtx-glass" href="vitualgit.html"><span class="platform-icon">⑂</span><b data-i18n="card.vitualgit.title">VitualGit</b><p data-i18n="card.vitualgit.desc">GitHub 风格仓库浏览 · Proxy 镜像</p><span class="platform-arrow">↗</span></a>
             <a class="platform-card vtx-glass" href="vuolingo.html"><span class="platform-icon">🦉</span><b data-i18n="card.vuolingo.title">Vuolingo</b><p data-i18n="card.vuolingo.desc">英语 / 日语课程与 7 种题型</p><span class="platform-arrow">↗</span></a>
-            <a class="platform-card vtx-glass" href="xai.html"><span class="platform-icon">✦</span><b>XAI</b><p>xring-ai:0.8b · 对话、API 与计费</p><span class="platform-arrow">→</span></a>
+            <a class="platform-card vtx-glass" href="chat.html"><span class="platform-icon">🤖</span><b>AI 聊天</b><p>XRing AI 1.0 [Beta] · 限时免费 <span class="limited-badge">限免</span></p><span class="platform-arrow">→</span></a>
+            <a class="platform-card vtx-glass" href="xai.html"><span class="platform-icon">✦</span><b>XAI</b><p>xring-ai1.0:0.8b · 对话、API 与计费</p><span class="platform-arrow">→</span></a>
             <a class="platform-card vtx-glass" href="membership.html"><span class="platform-icon">👑</span><b>XRing 会员</b><p>网盘扩容 · XOS 折扣 · AI 生图优惠</p><span class="platform-arrow">↗</span></a>
             <a class="platform-card vtx-glass" href="vshop.html"><span class="platform-icon">🎮</span><b>VShop</b><p>Steam 风格游戏商店与游戏库 · VTX 购买</p><span class="platform-arrow">↗</span></a>
             <a class="platform-card vtx-glass" href="vtoy.html"><span class="platform-icon">🧸</span><b>Vtoy 小程序</b><p>HTML / JS / CSS 小程序 · 可申请登录与 VTX 余额</p><span class="platform-arrow">↗</span></a>
