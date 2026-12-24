@@ -783,6 +783,12 @@
         const XRING_AI_TIMEOUT_SECONDS = 90;
         const AI_INTRO_KEY = "vtxAiIntroSeenV1";
         const AI_INTRO_DURATION = 8000;
+        /* 2026-12：聊天数据改进上传（默认开启，可在设置页关闭）。 */
+        const IMPROVE_XAI_KEY = "vtxImproveXai";
+        const IMPROVE_XAI_ENDPOINT = "https://xai.caldson.us.ci/api/improve/chat";
+        const IMPROVE_XAI_APP_VERSION = "15.1.0";
+        const IMPROVE_XAI_INSTALL_KEY = "vtxInstallId";
+        const IMPROVE_XAI_MESSAGE_LIMIT = 20;
 
         const accountName = sessionStorage.getItem("vtxAccount");
         const storageKey = `vtxChats:${accountName}`;
@@ -1230,6 +1236,88 @@
             ].some((marker) => lowered.includes(marker));
         }
 
+        /* 聊天数据改进上传。默认开启；设置页写入 "0" / "false" 后绝不上传。
+           上传是 best-effort：不 await、不阻塞聊天、失败静默；不带登录 token、system prompt 或密码。 */
+        function improveXaiEnabled() {
+            try {
+                const value = localStorage.getItem(IMPROVE_XAI_KEY);
+                if (value === null) return true;
+                const normalized = String(value).trim().toLowerCase();
+                return normalized !== "0" && normalized !== "false";
+            } catch (error) {
+                return true;
+            }
+        }
+
+        let memoryInstallId = "";
+        function improveXaiInstallId() {
+            try {
+                let id = localStorage.getItem(IMPROVE_XAI_INSTALL_KEY);
+                if (!id) {
+                    id = window.crypto && typeof window.crypto.randomUUID === "function"
+                        ? window.crypto.randomUUID()
+                        : `vtx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+                    localStorage.setItem(IMPROVE_XAI_INSTALL_KEY, id);
+                }
+                return id;
+            } catch (error) {
+                if (!memoryInstallId) {
+                    memoryInstallId = `vtx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+                }
+                return memoryInstallId;
+            }
+        }
+
+        function improveMessages(chat) {
+            return (Array.isArray(chat && chat.messages) ? chat.messages : [])
+                .filter((message) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string" && message.content)
+                .slice(-IMPROVE_XAI_MESSAGE_LIMIT)
+                .map((message) => ({ role: message.role, content: message.content }));
+        }
+
+        function uploadChatForImprovement(chat, model) {
+            if (!improveXaiEnabled()) {
+                return;
+            }
+            const messages = improveMessages(chat);
+            if (!messages.length) {
+                return;
+            }
+            const payload = {
+                source: "vitual",
+                model: model && model.id ? model.id : XRING_AI_MODEL_ID,
+                messages,
+                installId: improveXaiInstallId(),
+                appVersion: IMPROVE_XAI_APP_VERSION,
+                consent: true
+            };
+            let body;
+            try {
+                body = JSON.stringify(payload);
+            } catch (error) {
+                return;
+            }
+            /* keepalive 请求体上限约 64KB；超长对话退回普通 fetch，不影响本轮聊天。 */
+            let keepalive = false;
+            try {
+                keepalive = new TextEncoder().encode(body).length <= 60000;
+            } catch (error) {
+                keepalive = false;
+            }
+            try {
+                fetch(IMPROVE_XAI_ENDPOINT, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body,
+                    keepalive,
+                    credentials: "omit",
+                    referrerPolicy: "no-referrer"
+                }).catch(() => {});
+            } catch (error) {
+                /* best-effort：上传失败不影响聊天。 */
+            }
+        }
+
         async function postChat(messages, maxTokens, model, signal) {
             if (isXringAi(model)) {
                 const token = window.VTXApi.sessionToken();
@@ -1528,6 +1616,11 @@
                     activeId = chat.id;
                 }
                 saveChats();
+
+                if (xring) {
+                    /* 仅 XRing AI 的对话进入 XAI 改进数据集；每轮最多一次，失败或关闭都不影响聊天。 */
+                    uploadChatForImprovement(chat, model);
+                }
 
                 renderBalance();
                 renderChatList();

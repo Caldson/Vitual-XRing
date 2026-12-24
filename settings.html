@@ -206,6 +206,17 @@
             <p class="settings-note" data-i18n="settings.languageNote">语言设置会影响全站导航、首页和设置页；各平台内部内容仍以原语言为准。</p>
         </section>
 
+        <section class="settings-card vtx-glass" id="privacy-data">
+            <div class="settings-card-head">
+                <div><h2 id="improve-xai-card-title">隐私与数据</h2><p id="improve-xai-card-desc">选择是否允许上传 AI 聊天对话，帮助我们改进 XRing AI。</p></div>
+            </div>
+            <div class="glass-toggle-row">
+                <div><b id="improve-xai-title">允许上传聊天数据以改进XAI</b><span id="improve-xai-hint">关闭后不会上传；默认开启。仅上传用于改进 XRing AI 的对话内容，不包含账号密码/Token。</span></div>
+                <label class="switch"><input type="checkbox" id="improve-xai-enabled" checked aria-label="允许上传聊天数据以改进XAI"><span></span></label>
+            </div>
+            <p class="settings-note" id="improve-xai-note">仅适用于 AI 聊天（chat.html）中的 XRing AI 对话；关闭后立即生效，普通群聊不会上传。</p>
+        </section>
+
         <section class="settings-card vtx-glass">
             <div class="settings-card-head"><div><h2 data-i18n="settings.current">当前生效</h2></div></div>
             <div class="status-grid">
@@ -279,6 +290,8 @@
             const glassBlurValue = document.getElementById("glass-blur-value");
             const openingEnabled = document.getElementById("opening-enabled");
             const openingShort = document.getElementById("opening-short");
+            const improveEnabled = document.getElementById("improve-xai-enabled");
+            const IMPROVE_XAI_KEY = "vtxImproveXai";
             const saveState = document.getElementById("save-state");
             const modeLabel = (mode, type) => {
                 if (type === "theme") {
@@ -320,6 +333,20 @@
                 openingEnabled.checked = readOpening("vtx:opening:enabled", "1") !== "0";
                 openingShort.checked = readOpening("vtx:opening:short", "1") !== "0";
             }
+            /* 聊天数据改进开关：缺省视为开启，只有明确写入 "0" / "false" 才关闭。 */
+            function improveXaiEnabled() {
+                try {
+                    const value = localStorage.getItem(IMPROVE_XAI_KEY);
+                    if (value === null) return true;
+                    const normalized = String(value).trim().toLowerCase();
+                    return normalized !== "0" && normalized !== "false";
+                } catch (error) {
+                    return true;
+                }
+            }
+            function syncImproveXai() {
+                improveEnabled.checked = improveXaiEnabled();
+            }
             function sync() {
                 themeInputs.forEach((input) => { input.checked = input.value === VTXTheme.getThemeMode(); });
                 languageInputs.forEach((input) => { input.checked = input.value === VTXTheme.getLanguageMode(); });
@@ -354,6 +381,10 @@
                 try { localStorage.setItem("vtx:opening:short", openingShort.checked ? "1" : "0"); } catch (error) { /* ignore */ }
                 showSaved();
             });
+            improveEnabled.addEventListener("change", () => {
+                try { localStorage.setItem(IMPROVE_XAI_KEY, improveEnabled.checked ? "1" : "0"); } catch (error) { /* ignore */ }
+                showSaved();
+            });
             glassOpacity.addEventListener("input", () => {
                 VTXTheme.setGlass({ opacity: Number(glassOpacity.value) / 100 });
                 showSaved();
@@ -369,9 +400,11 @@
                 try {
                     localStorage.setItem("vtx:opening:enabled", "1");
                     localStorage.setItem("vtx:opening:short", "1");
+                    localStorage.setItem(IMPROVE_XAI_KEY, "1");
                 } catch (error) { /* ignore */ }
                 sync();
                 syncOpening();
+                syncImproveXai();
                 showSaved();
             });
             window.addEventListener("vtx:themechange", sync);
@@ -380,6 +413,7 @@
             sync();
             syncGlass();
             syncOpening();
+            syncImproveXai();
 
             /* 15.1.0：时光回溯机。manifest 只提供 HTML 文件，文件目录也只渲染 .html。 */
             (function timeMachine() {
@@ -513,5 +547,70 @@
 (function(){const $=id=>document.getElementById(id);const accent=$("accent-color"),bg=$("background-mode"),toolbar=$("toolbar-position");try{accent.value=localStorage.getItem("xring:accent")||"#4667f0";bg.value=localStorage.getItem("xring:background")||"glass";toolbar.value=localStorage.getItem("xring:toolbar")||"right"}catch(e){}
 accent.addEventListener("input",()=>window.VTXTheme&&window.VTXTheme.setAccent(accent.value));bg.addEventListener("change",()=>window.VTXTheme&&window.VTXTheme.setBackground(bg.value));toolbar.addEventListener("change",()=>window.VTXTheme&&window.VTXTheme.setToolbar(toolbar.value));})();
 </script>
+    <script>
+        /* “允许上传聊天数据以改进XAI”卡片的中/繁/英/日文案随全站语言切换即时更新；
+           词汇只在本页维护，不改动全站共用的 vtx-theme.js。 */
+        (function () {
+            "use strict";
+            const COPY = {
+                "zh-CN": {
+                    cardTitle: "隐私与数据",
+                    cardDesc: "选择是否允许上传 AI 聊天对话，帮助我们改进 XRing AI。",
+                    title: "允许上传聊天数据以改进XAI",
+                    hint: "关闭后不会上传；默认开启。仅上传用于改进 XRing AI 的对话内容，不包含账号密码/Token。",
+                    note: "仅适用于 AI 聊天（chat.html）中的 XRing AI 对话；关闭后立即生效，普通群聊不会上传。",
+                    aria: "允许上传聊天数据以改进XAI"
+                },
+                "zh-TW": {
+                    cardTitle: "隱私與資料",
+                    cardDesc: "選擇是否允許上傳 AI 聊天對話，協助我們改進 XRing AI。",
+                    title: "允許上傳聊天資料以改進XAI",
+                    hint: "關閉後不會上傳；預設開啟。僅上傳用於改進 XRing AI 的對話內容，不包含帳號密碼/Token。",
+                    note: "僅適用於 AI 聊天（chat.html）中的 XRing AI 對話；關閉後立即生效，一般群聊不會上傳。",
+                    aria: "允許上傳聊天資料以改進XAI"
+                },
+                en: {
+                    cardTitle: "Privacy & data",
+                    cardDesc: "Choose whether AI chat conversations may be uploaded to help us improve XRing AI.",
+                    title: "Allow chat data uploads to improve XAI",
+                    hint: "When off, nothing is uploaded. On by default. Only conversation content used to improve XRing AI is uploaded; account passwords and tokens are never included.",
+                    note: "Applies only to XRing AI conversations in AI Chat (chat.html). Turning it off takes effect immediately; regular group chats are never uploaded.",
+                    aria: "Allow chat data uploads to improve XAI"
+                },
+                ja: {
+                    cardTitle: "プライバシーとデータ",
+                    cardDesc: "XRing AI の改善のため、AI チャットの会話をアップロードしてよいか選択します。",
+                    title: "XAI の改善のためチャットデータのアップロードを許可",
+                    hint: "オフの場合はアップロードしません。既定はオンです。XRing AI の改善に使う会話内容のみを送信し、アカウントのパスワードやトークンは含まれません。",
+                    note: "AI チャット（chat.html）の XRing AI の会話のみが対象です。オフにするとすぐに反映され、通常のグループチャットはアップロードされません。",
+                    aria: "XAI の改善のためチャットデータのアップロードを許可"
+                }
+            };
+            const cardTitle = document.getElementById("improve-xai-card-title");
+            const cardDesc = document.getElementById("improve-xai-card-desc");
+            const title = document.getElementById("improve-xai-title");
+            const hint = document.getElementById("improve-xai-hint");
+            const note = document.getElementById("improve-xai-note");
+            const toggle = document.getElementById("improve-xai-enabled");
+            if (!cardTitle || !cardDesc || !title || !hint || !note || !toggle) return;
+            function syncImproveXaiLanguage() {
+                let language = "zh-CN";
+                try {
+                    language = window.VTXTheme ? VTXTheme.getEffectiveLanguage() : "zh-CN";
+                } catch (error) {
+                    language = "zh-CN";
+                }
+                const copy = COPY[language] || COPY["zh-CN"];
+                cardTitle.textContent = copy.cardTitle;
+                cardDesc.textContent = copy.cardDesc;
+                title.textContent = copy.title;
+                hint.textContent = copy.hint;
+                note.textContent = copy.note;
+                toggle.setAttribute("aria-label", copy.aria);
+            }
+            window.addEventListener("vtx:languagechange", syncImproveXaiLanguage);
+            syncImproveXaiLanguage();
+        })();
+    </script>
 </body>
 </html>

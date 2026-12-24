@@ -1,6 +1,7 @@
 /* Vitual XRing 15.1.0 — page cache / offline shell */
 /* 2026-12 XRing AI 2.0：缓存名追加 -ai2，确保首页 Event1 的新 events.json / EventPhoto1.svg 不会被旧缓存复用。 */
-const CACHE_NAME = "xring-v15.1.0-receive-ai2";
+/* 2026-12-24：settings/chat 增加“允许上传聊天数据以改进XAI”开关，缓存再追加 -improve 让旧 PWA 用户刷新即可拿到新页面。 */
+const CACHE_NAME = "xring-v15.1.0-receive-ai2-improve";
 const CORE = [
     "./",
     "index.html",
