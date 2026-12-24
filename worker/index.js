@@ -1428,6 +1428,13 @@ function randomCode(bytes = 16) {
     return encodeBase64Url(buffer);
 }
 
+/* 短 API Key 为 xai- + 32 位 hex（16 字节 CSPRNG，总长 36） */
+function randomHex(bytes = 16) {
+    const buffer = new Uint8Array(bytes);
+    crypto.getRandomValues(buffer);
+    return Array.from(buffer, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /* 1.2.0：邀请码改用 CSPRNG，Math.random 可预测 */
 function randomDigits(digits) {
     const min = digits === 4 ? 0 : 10000000;
@@ -1818,8 +1825,44 @@ async function xaiKeyHash(key) {
 async function requireSession(request, env, cors) {
     const header = request.headers.get("Authorization") || "";
     const rawToken = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+    const isShortKey = rawToken.startsWith("xai-");
     const isXaiKey = rawToken.startsWith("xai_");
     const token = isXaiKey ? rawToken.slice(4) : rawToken;
+
+    if (!rawToken) {
+        return { error: jsonResponse({ error: "unauthorized", message: "缺少 Authorization: Bearer <token>" }, 401, cors) };
+    }
+
+    /* 短 Key（xai- + 32 hex）：不当作 JWT，直接 SHA-256 后在所有账户的
+       xaiKeys 里扫描（未撤销且未过期）。命中后合成 xai_key payload。 */
+    if (isShortKey) {
+        const hash = await xaiKeyHash(rawToken);
+        const accounts = await loadAccounts(env);
+        const now = Math.floor(Date.now() / 1000);
+        let owner = "";
+        let found = null;
+        for (const [login, account] of Object.entries(accounts || {})) {
+            const keys = account && Array.isArray(account.xaiKeys) ? account.xaiKeys : [];
+            for (const item of keys) {
+                if (item && item.hash === hash && !item.revoked) {
+                    found = item;
+                    owner = login;
+                    break;
+                }
+            }
+            if (found) {
+                break;
+            }
+        }
+        if (!found) {
+            return { error: jsonResponse({ error: "unauthorized", message: "API Key 无效或已撤销" }, 401, cors) };
+        }
+        const expiresAt = Number(found.expiresAt) || 0;
+        if (!expiresAt || expiresAt <= now) {
+            return { error: jsonResponse({ error: "unauthorized", message: "API Key 已过期" }, 401, cors) };
+        }
+        return { payload: { sub: owner, kind: "xai_key", iat: now, exp: expiresAt, apiKeyId: found.id } };
+    }
 
     if (!token) {
         return { error: jsonResponse({ error: "unauthorized", message: "缺少 Authorization: Bearer <token>" }, 401, cors) };
@@ -1908,7 +1951,9 @@ function xaiKeyView(record) {
         prefix: record.prefix || "",
         createdAt: Number(record.createdAt) || 0,
         lastUsedAt: Number(record.lastUsedAt) || 0,
-        revoked: Boolean(record.revoked)
+        revoked: Boolean(record.revoked),
+        expiresAt: Number(record.expiresAt) || 0,
+        format: record.format || "jwt"
     };
 }
 
@@ -1932,24 +1977,46 @@ async function handleApiKeys(request, env, cors, rawId) {
         const body = plainObject(await readJsonBody(request));
         const name = String(body.name || "XAI API Key").trim().slice(0, 40) || "XAI API Key";
         const days = Math.max(1, Math.min(365, Number(body.days) || 90));
+        // 默认创建短 Key；显式传 format:"jwt"/"legacy"/"long"/"xai_" 或 legacy:true 时仍可创建旧 xai_ JWT Key。
+        const legacy = body.format === "jwt" || body.format === "legacy" || body.format === "long" || body.format === "xai_" || body.legacy === true;
         let created = null;
         await commitAccounts(env, async (data) => {
             const account = data[login];
             if (!account) throw new HttpError(404, "not_found", "账户不存在");
             if (body.password) await checkPassword(account, String(body.password));
             const now = Math.floor(Date.now() / 1000);
-            const jti = randomCode(8);
-            const token = await signToken({ sub: login, kind: "xai_key", iat: now, exp: now + days * 86400, jti }, env.SIGNING_SECRET);
-            const key = `xai_${token}`;
-            const record = {
-                id: `xak_${randomCode(9)}`,
-                name,
-                prefix: key.slice(0, 18),
-                hash: await xaiKeyHash(key),
-                createdAt: Date.now(),
-                lastUsedAt: 0,
-                revoked: false
-            };
+            const expiresAt = now + days * 86400;
+            let key;
+            let record;
+            if (legacy) {
+                const jti = randomCode(8);
+                const token = await signToken({ sub: login, kind: "xai_key", iat: now, exp: expiresAt, jti }, env.SIGNING_SECRET);
+                key = `xai_${token}`;
+                record = {
+                    id: `xak_${randomCode(9)}`,
+                    name,
+                    prefix: key.slice(0, 18),
+                    hash: await xaiKeyHash(key),
+                    createdAt: Date.now(),
+                    expiresAt,
+                    format: "jwt",
+                    lastUsedAt: 0,
+                    revoked: false
+                };
+            } else {
+                key = `xai-${randomHex(16)}`;
+                record = {
+                    id: `xak_${randomCode(9)}`,
+                    name,
+                    prefix: key.slice(0, 12),
+                    hash: await xaiKeyHash(key),
+                    createdAt: Date.now(),
+                    expiresAt,
+                    format: "short",
+                    lastUsedAt: 0,
+                    revoked: false
+                };
+            }
             account.xaiKeys = Array.isArray(account.xaiKeys) ? account.xaiKeys : [];
             account.xaiKeys = account.xaiKeys.filter((item) => item && !item.revoked).slice(-29);
             account.xaiKeys.push(record);
